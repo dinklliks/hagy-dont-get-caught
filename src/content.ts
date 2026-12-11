@@ -14,8 +14,11 @@ export interface Content {
   /**
    * The group's voice clips, by sound slot: a file name under `public/sounds/voices/`, such as
    * `shout: 'shout-dani.m4a'`. Slots: `shout`, `crowd-hush`, `caught`, `whistle`, `red-card`,
-   * `banked`, `final-whistle`. A slot left out, or a clip that is missing or won't play, uses
-   * the generic sound (or stays silent if the slot has none).
+   * `banked`, `final-whistle`, `foul`, `mom` (his mom snitching), `glint` (his sunglasses),
+   * `blame` (a teammate takes the card), `flag` (the linesman raises his flag), `heard` (Hagy
+   * hears a shout held too long), `var` (the VAR sign: an announcer's "VAR check"). A slot left
+   * out, or a clip that is missing or won't play, uses the generic sound (or stays silent if the
+   * slot has none).
    */
   voices: VoicePack
   /**

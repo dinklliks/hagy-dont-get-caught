@@ -54,17 +54,58 @@ export const BASE_REFEREE: RefereeConfig = {
 
 /**
  * Phases in which Hagy sees the pitch. Only once his gaze has landed: the turn itself is
- * part of the reaction window after the warning sign.
+ * part of the reaction window after the warning sign. `mirror` is the look behind him in his
+ * sunglasses (match 5); its glint is the reaction window.
  */
-export const LOOKING_PHASES: readonly RefereePhase[] = ['watching']
+export const LOOKING_PHASES: readonly RefereePhase[] = ['watching', 'mirror']
 
 // ---------- Later matches (fixed by the master plan) ----------
 
 /** A fouled opponent stays down as evidence this long (match 2). */
 export const FOUL_EVIDENCE: Ms = 3000
+/** Points a foul scores at once (match 2). About a 2.5 s shout. */
+export const FOUL_POINTS = 50
+/** Most opponents a match can have: the pitch has room for this many, and keys `1`–`3` reach them. */
+export const MAX_OPPONENTS = 3
 /** Blame uses per match (match 5). */
 export const BLAME_USES = 2
+/**
+ * After a catch the card waits this long for you to blame a teammate (match 5). Nobody can
+ * catch you while it is open, and the grace starts when the card goes to you or him.
+ */
+export const BLAME_WINDOW: Ms = 1500
+/** Most teammates a match can have: keys `Q` and `W` reach them. */
+export const MAX_TEAMMATES = 2
 /** Quiet time before the VAR sign shows (match 8). */
 export const VAR_QUIET: Ms = 2500
-/** How far back VAR replays (match 8). */
+/** How far back VAR replays (match 8), from the moment its sign shows. */
 export const VAR_WINDOW: Ms = 5000
+/**
+ * How long the VAR sign shows before the replay (match 8): the time to cancel it with chaos.
+ * Long enough that a player who went innocent for Hagy's look can start again once he turns back.
+ */
+export const VAR_SIGN: Ms = 2000
+/** The replay moment before VAR's late card (match 8). Too late to cancel. */
+export const VAR_REPLAY: Ms = 1500
+/**
+ * A shout held longer than this is a long shout that VAR cards on replay (match 8): a ×3
+ * multiplier, under match 7's ears line, so it costs something when the ears are there too.
+ */
+export const VAR_LONG_SHOUT: Ms = 2000
+
+// ---------- Endless "extra time" ----------
+
+/** The endless run speeds up one stage every this long. */
+export const ENDLESS_STAGE: Ms = 20_000
+/** Each stage's times are this share of the stage before's (Hagy, mom and the linesman all speed up). */
+export const ENDLESS_SPEEDUP = 0.92
+/** The last, fastest stage (reached after 160 s): times are about half the cup final's. */
+export const ENDLESS_LAST_STAGE = 8
+/** No warning sign, glint or snitch spin gets shorter than this as the run speeds up: still time to react. */
+export const ENDLESS_MIN_REACTION: Ms = 500
+/**
+ * Quiet time with Hagy's back turned before the time-wasting yellow, at the start of the run;
+ * it shortens with the stages (about 4 s at the last). Longer than his longest back-turned spell,
+ * so sitting out one spell is fine but not two.
+ */
+export const ENDLESS_TIME_WASTING: Ms = 8000

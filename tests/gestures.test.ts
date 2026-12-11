@@ -94,6 +94,56 @@ describe('createGestureRecognizer', () => {
     expect(r.cancel(9)).toBeNull()
   })
 
+  it('fouls the opponent pressed when the tap lifts', () => {
+    const r = createGestureRecognizer()
+    expect(r.down({ ...at(1, 100, 100), opponent: 2 })).toBeNull()
+    expect(r.move({ ...at(1, 104, 103), opponent: 2 })).toBeNull()
+    expect(r.up(1)).toEqual({ type: 'foul', opponent: 2 })
+  })
+
+  it('a swipe that starts on an opponent is only a swipe', () => {
+    const r = createGestureRecognizer()
+    r.down({ ...at(1, 100, 100), opponent: 0 })
+    expect(r.move(at(1, 100, 100 + SWIPE_DISTANCE))).toEqual({ type: 'swipe', direction: 'down' })
+    expect(r.up(1)).toBeNull()
+  })
+
+  it('a cancelled tap on an opponent fouls nobody', () => {
+    const r = createGestureRecognizer()
+    r.down({ ...at(1, 100, 100), opponent: 1 })
+    expect(r.cancel(1)).toBeNull()
+  })
+
+  it('a second finger can tap an opponent while one shouts; the shout finger still ends its shout', () => {
+    const r = createGestureRecognizer()
+    r.down(at(1, 100, 100, true))
+    r.down({ ...at(2, 300, 300), opponent: 0 })
+    expect(r.up(2)).toEqual({ type: 'foul', opponent: 0 })
+    expect(r.up(1)).toEqual({ type: 'shoutEnd' })
+  })
+
+  it('blames the teammate pressed when the tap lifts', () => {
+    const r = createGestureRecognizer()
+    expect(r.down({ ...at(1, 100, 100), teammate: 1 })).toBeNull()
+    expect(r.move({ ...at(1, 103, 104), teammate: 1 })).toBeNull()
+    expect(r.up(1)).toEqual({ type: 'blame', teammate: 1 })
+  })
+
+  it('a swipe that starts on a teammate is only a swipe, and a cancelled tap blames nobody', () => {
+    const r = createGestureRecognizer()
+    r.down({ ...at(1, 100, 100), teammate: 0 })
+    expect(r.move(at(1, 100 - SWIPE_DISTANCE, 100))).toEqual({ type: 'swipe', direction: 'left' })
+    expect(r.up(1)).toBeNull()
+    r.down({ ...at(2, 100, 100), teammate: 0 })
+    expect(r.cancel(2)).toBeNull()
+  })
+
+  it('a press on the button never blames, even over a teammate', () => {
+    const r = createGestureRecognizer()
+    r.down({ ...at(1, 100, 100, true), teammate: 0 })
+    expect(r.up(1)).toEqual({ type: 'shoutEnd' })
+  })
+
   it('takes the swipe distance as an option', () => {
     const r = createGestureRecognizer(10)
     r.down(at(1, 0, 0))
@@ -124,6 +174,8 @@ function fakes() {
   const listeners = new Map<string, Set<(e: PointerEventLike) => void>>()
   const captured: number[] = []
   const buttonNode = { name: 'button' }
+  const opponentNode = { name: 'opponent 1' }
+  const teammateNode = { name: 'teammate 0' }
   const surface: GestureSurface = {
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, new Set())
@@ -140,14 +192,20 @@ function fakes() {
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 100 }),
   }
   const sent: InputAction[] = []
-  const unbind = bindGestures({ surface, button, send: (a) => sent.push(a) })
+  const unbind = bindGestures({
+    surface,
+    button,
+    opponentAt: (node) => (node === opponentNode ? 1 : null),
+    teammateAt: (node) => (node === teammateNode ? 0 : null),
+    send: (a) => sent.push(a),
+  })
   const fire = (type: string, over: Partial<PointerEventLike> = {}) => {
     const e = fakeEvent(over)
     for (const fn of [...(listeners.get(type) ?? [])]) fn(e.event)
     return e
   }
   const count = () => [...listeners.values()].reduce((n, set) => n + set.size, 0)
-  return { fire, sent, captured, unbind, count, buttonNode }
+  return { fire, sent, captured, unbind, count, buttonNode, opponentNode, teammateNode }
 }
 
 describe('bindGestures', () => {
@@ -170,6 +228,22 @@ describe('bindGestures', () => {
     f.fire('lostpointercapture', { pointerId: 2 })
     f.fire('pointerup', { pointerId: 2 })
     expect(f.sent).toEqual([{ type: 'shoutStart' }, { type: 'shoutEnd' }, { type: 'shoutStart' }, { type: 'shoutEnd' }])
+  })
+
+  it('turns a tap on an opponent into a foul, and a tap elsewhere into nothing', () => {
+    const f = fakes()
+    f.fire('pointerdown', { clientX: 200, clientY: 200, target: f.opponentNode })
+    f.fire('pointerup', { clientX: 200, clientY: 200 })
+    f.fire('pointerdown', { pointerId: 2, clientX: 200, clientY: 300, target: { name: 'grass' } })
+    f.fire('pointerup', { pointerId: 2, clientX: 200, clientY: 300 })
+    expect(f.sent).toEqual([{ type: 'foul', opponent: 1 }])
+  })
+
+  it('turns a tap on a teammate into a blame', () => {
+    const f = fakes()
+    f.fire('pointerdown', { clientX: 200, clientY: 400, target: f.teammateNode })
+    f.fire('pointerup', { clientX: 200, clientY: 400 })
+    expect(f.sent).toEqual([{ type: 'blame', teammate: 0 }])
   })
 
   it('ignores the right and middle mouse buttons', () => {

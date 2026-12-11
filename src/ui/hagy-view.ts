@@ -22,19 +22,20 @@ export const MOOD_EFFECTS: Readonly<Record<Mood, readonly FaceEffect[]>> = {
   furious: ['browsAngry', 'red', 'steam', 'whistle'],
 }
 
-/** He stays angry this long after giving a card. */
+/** He stays angry this long after giving a card (to you, or to a teammate you blamed). */
 export const ANGRY_FACE_TIME: Ms = 1500
 
 /**
  * His mood for a state. `cardAt` is the match time of the last card (`null` if none).
- * Sent off: furious. Just after a card: angry. Turning to the pitch or watching it: suspicious
- * (he squints). Otherwise calm.
+ * Sent off: furious. Just after a card: angry. Turning to the pitch (a fake turn too, so it
+ * looks like a real one, and the spin when his mom calls him) or watching it: suspicious (he
+ * squints). Otherwise calm.
  */
 export function moodFor(state: GameState, cardAt: Ms | null): Mood {
   if (state.result === 'sentOff') return 'furious'
   if (cardAt !== null && state.elapsed >= cardAt && state.elapsed - cardAt < ANGRY_FACE_TIME) return 'angry'
   const { phase } = state.referee
-  if (phase === 'turning' || isLooking(phase)) return 'suspicious'
+  if (phase === 'turning' || phase === 'fakeTurn' || phase === 'spinning' || isLooking(phase)) return 'suspicious'
   return 'calm'
 }
 
@@ -119,7 +120,7 @@ export const HAGY_HEAD = `
 </svg>`
 
 export interface HagyView {
-  /** Show his mood for a state. `events` from the same step mark when he gave a card. */
+  /** Show his mood for a state. `events` from the same step mark when he gave a card (or a blamed teammate took it). */
   render(state: GameState, events?: readonly GameEvent[]): void
 }
 
@@ -151,7 +152,7 @@ export function createHagyView(
 
   return {
     render(state, events = []) {
-      if (events.some((e) => e.type === 'card')) cardAt = state.elapsed
+      if (events.some((e) => e.type === 'card' || e.type === 'blame')) cardAt = state.elapsed
       // A new match starts the clock again.
       if (cardAt !== null && state.elapsed < cardAt) cardAt = null
       const mood = moodFor(state, cardAt)

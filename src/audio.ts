@@ -35,6 +35,20 @@ export type SoundSlot =
   | 'banked'
   /** Surviving the clock. */
   | 'final-whistle'
+  /** A foul on an opponent (match 2): a crunch, a yelp, the crowd. */
+  | 'foul'
+  /** Hagy's mom snitches (match 4): "חאגאי, תסתכל!" */
+  | 'mom'
+  /** His sunglasses glint (match 5): a look behind is coming. */
+  | 'glint'
+  /** A teammate takes the card for you (match 5): "it was him!", then the whistle. */
+  | 'blame'
+  /** The linesman raises his flag (match 6): he caught you. The catch and the card sound as usual. */
+  | 'flag'
+  /** Hagy hears a shout held past the line (match 7): "I heard that!" The catch and the card sound as usual. */
+  | 'heard'
+  /** The VAR sign shows (match 8): the announcer's "VAR check". The late card sounds as any catch. */
+  | 'var'
 
 /** What each slot plays when it has no voice clip, or its clip won't load. `null` is silence. */
 export const SLOT_GENERIC: Readonly<Record<SoundSlot, GenericSound | null>> = {
@@ -45,6 +59,13 @@ export const SLOT_GENERIC: Readonly<Record<SoundSlot, GenericSound | null>> = {
   'red-card': 'whistle-long',
   banked: null,
   'final-whistle': 'whistle-long',
+  foul: 'crowd-ooh',
+  mom: 'crowd-ooh',
+  glint: null,
+  blame: 'whistle-short',
+  flag: null,
+  heard: null,
+  var: null,
 }
 
 /** Voice clips by slot: file names under `public/sounds/voices/`, such as `'shout-dani.m4a'`. */
@@ -125,6 +146,7 @@ export function slotsForStep(before: GameState, after: GameState, events: readon
         slots.push('crowd-hush')
         break
       case 'caught':
+        if (event.reason === 'loud') slots.push('heard')
         slots.push('caught')
         break
       case 'card':
@@ -132,6 +154,24 @@ export function slotsForStep(before: GameState, after: GameState, events: readon
         break
       case 'banked':
         if (event.points > 0) slots.push('banked')
+        break
+      case 'foul':
+        slots.push('foul')
+        break
+      case 'snitch':
+        slots.push('mom')
+        break
+      case 'glint':
+        slots.push('glint')
+        break
+      case 'blame':
+        slots.push('blame')
+        break
+      case 'flag':
+        slots.push('flag')
+        break
+      case 'varCheck':
+        slots.push('var')
         break
       case 'matchOver':
         // A red card already blew the long whistle.

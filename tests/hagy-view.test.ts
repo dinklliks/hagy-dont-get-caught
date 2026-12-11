@@ -26,6 +26,8 @@ describe('moodFor', () => {
     expect(moodFor(at('turningBack'), null)).toBe('calm')
     expect(moodFor(at('turning'), null)).toBe('suspicious')
     expect(moodFor(at('watching'), null)).toBe('suspicious')
+    expect(moodFor(at('fakeTurn'), null)).toBe('suspicious')
+    expect(moodFor(at('spinning'), null)).toBe('suspicious')
   })
 
   it('is angry for a while after a card, whatever the phase', () => {

@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   advancePlayer,
   applyAction,
+  canBlame,
+  canFoul,
   exposure,
+  isTooLoud,
   poseFor,
   shoutMultiplier,
   shoutPoints,
@@ -108,5 +111,45 @@ describe('exposure', () => {
     expect(exposure({ kind: 'innocent', pose: 'whistle' })).toBeNull()
     expect(exposure(shouting(10))).toBe('shouting')
     expect(exposure(idle)).toBe('notInnocent')
+  })
+})
+
+describe('isTooLoud (match 7)', () => {
+  it('hears only a shout held past the line', () => {
+    expect(isTooLoud(shouting(999), 1000)).toBe(false)
+    expect(isTooLoud(shouting(1000), 1000)).toBe(false)
+    expect(isTooLoud(shouting(1001), 1000)).toBe(true)
+    expect(isTooLoud(idle, 0)).toBe(false)
+    expect(isTooLoud({ kind: 'innocent', pose: 'shoe' }, 0)).toBe(false)
+  })
+})
+
+describe('foul', () => {
+  it('can be made idle or innocent, not while shouting', () => {
+    expect(canFoul(idle)).toBe(true)
+    expect(canFoul({ kind: 'innocent', pose: 'shoe' })).toBe(true)
+    expect(canFoul(shouting(500))).toBe(false)
+  })
+
+  it('ends the innocent pose, and leaves a shout alone', () => {
+    const foul = { type: 'foul', opponent: 0 } as const
+    expect(applyAction({ kind: 'innocent', pose: 'stretch' }, foul)).toEqual({ player: idle, banked: null })
+    expect(applyAction(shouting(500), foul)).toEqual({ player: shouting(500), banked: null })
+  })
+})
+
+describe('blame', () => {
+  it('can be made idle or innocent, not while shouting', () => {
+    expect(canBlame(idle)).toBe(true)
+    expect(canBlame({ kind: 'innocent', pose: 'whistle' })).toBe(true)
+    expect(canBlame(shouting(500))).toBe(false)
+  })
+
+  it('never changes the player: pointing keeps the pose', () => {
+    const blame = { type: 'blame', teammate: 0 } as const
+    const innocent = { kind: 'innocent', pose: 'stretch' } as const
+    expect(applyAction(innocent, blame)).toEqual({ player: innocent, banked: null })
+    expect(applyAction(idle, blame)).toEqual({ player: idle, banked: null })
+    expect(applyAction(shouting(500), blame)).toEqual({ player: shouting(500), banked: null })
   })
 })

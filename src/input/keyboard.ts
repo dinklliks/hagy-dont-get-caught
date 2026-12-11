@@ -1,10 +1,16 @@
-// Keyboard input for laptops: Space held to shout, arrows to look innocent.
+// Keyboard input for laptops: Space held to shout, arrows to look innocent, 1–3 to foul, Q/W to blame.
 // Keys are read by `code` (the physical key), so a Hebrew layout works the same.
 // `keyAction` is pure; `bindKeyboard` feeds it from the window.
 
 import type { InputAction, SwipeDirection } from '../game/types.ts'
 
 const SHOUT_KEY = 'Space'
+
+/** Foul keys, the top-row digits: `1` fouls opponent 0 (the leftmost), and so on. */
+const FOUL_KEYS: readonly string[] = ['Digit1', 'Digit2', 'Digit3']
+
+/** Blame keys, top-row letters: `Q` blames teammate 0 (the leftmost), `W` teammate 1. */
+const BLAME_KEYS: readonly string[] = ['KeyQ', 'KeyW']
 
 const ARROWS: Readonly<Record<string, SwipeDirection>> = {
   ArrowUp: 'up',
@@ -25,7 +31,7 @@ export interface KeyEventLike {
 
 /** Whether the game owns this key (and the browser must not scroll or click with it). */
 export function isGameKey(code: string): boolean {
-  return code === SHOUT_KEY || arrow(code) !== undefined
+  return code === SHOUT_KEY || arrow(code) !== undefined || FOUL_KEYS.includes(code) || BLAME_KEYS.includes(code)
 }
 
 function modified(e: KeyEventLike): boolean {
@@ -46,6 +52,10 @@ export function keyAction(kind: 'down' | 'up', e: KeyEventLike): InputAction | n
   if (e.code === SHOUT_KEY) return { type: kind === 'down' ? 'shoutStart' : 'shoutEnd' }
   const direction = arrow(e.code)
   if (kind === 'down' && direction !== undefined) return { type: 'swipe', direction }
+  const opponent = FOUL_KEYS.indexOf(e.code)
+  if (kind === 'down' && opponent >= 0) return { type: 'foul', opponent }
+  const teammate = BLAME_KEYS.indexOf(e.code)
+  if (kind === 'down' && teammate >= 0) return { type: 'blame', teammate }
   return null
 }
 

@@ -14,6 +14,8 @@
   --ref-kit: #16161c;
   --kit: #2f6fd6;
   --kit-shorts: #f4f4f4;
+  --opp-kit: #f08a24;
+  --opp-shorts: #1d1d27;
   --yellow: #ffd23f;
   --red: #e5332a;
   --watch: #ff3b30;
@@ -262,8 +264,8 @@ body {
   fill: var(--ink);
 }
 
-.scene[data-warning~='twitch'] .badge-warning,
-.scene[data-looking='true'] .badge-looking {
+.scene[data-warning~='twitch'] .hagy-badge .badge-warning,
+.scene[data-looking='true'] .hagy-badge .badge-looking {
   visibility: visible;
 }
 
@@ -312,12 +314,14 @@ body {
 }
 
 .scene[data-facing='pitch'] .face-front,
-.scene[data-facing='turning'] .face-front {
+.scene[data-facing='turning'] .face-front,
+.scene[data-facing='spinning'] .face-front {
   visibility: visible;
 }
 
 .scene[data-facing='pitch'] .face-back,
-.scene[data-facing='turning'] .face-back {
+.scene[data-facing='turning'] .face-back,
+.scene[data-facing='spinning'] .face-back {
   visibility: hidden;
 }
 
@@ -325,6 +329,42 @@ body {
 .scene[data-facing='turning'] .hagy-head,
 .scene[data-facing='turning'] .hagy-body {
   scale: 0.45 1;
+}
+
+/* His mom called him (match 4): he whirls round fast, flipping back and forth until he faces
+   the pitch. Still, it is the side-on squeeze of a turn (and mom's bubble says why). */
+.scene[data-facing='spinning'] .hagy {
+  animation: spin-round 0.2s linear infinite;
+}
+
+.scene[data-facing='spinning'] .hagy-head,
+.scene[data-facing='spinning'] .hagy-body {
+  scale: 0.45 1;
+}
+
+@keyframes spin-round {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: -1 1;
+  }
+}
+
+/* End of a fake turn (match 3): after the half-turn he whips back round the other way, his back
+   to the pitch again. The face shown is already the back, so it reads without the motion. */
+.scene[data-facing='snapBack'] .hagy {
+  animation: snap-back 0.2s ease-out;
+}
+
+@keyframes snap-back {
+  from {
+    scale: -0.45 1;
+  }
+  to {
+    scale: 1 1;
+  }
 }
 
 /* His face (ui/hagy-view.ts): the photo if it loaded (`data-face`), else the drawing, with
@@ -503,7 +543,7 @@ body {
 }
 
 /* His name is on the back of the shirt. */
-.scene:not([data-facing='away']) .shirt-name {
+.scene:not([data-facing='away'], [data-facing='snapBack']) .shirt-name {
   visibility: hidden;
 }
 
@@ -535,6 +575,344 @@ body {
 }
 
 .scene[data-looking='true'] .watch-frame {
+  opacity: 1;
+}
+
+/* ---------- Sunglasses (match 5) ---------- */
+
+/* Over his face (`data-sunglasses`): dark lenses from the front, the arms and lens edges from
+   behind. The glint before a look behind is a sparkle on the right lens and a sparkle badge,
+   both still; it twinkles too. During the look behind the lens edges shine like mirrors, and the
+   eye badge and red frame show as for any look. */
+.shades {
+  display: none;
+  overflow: visible;
+}
+
+.scene:is([data-sunglasses='on'], [data-sunglasses='glint'], [data-sunglasses='mirror']) .shades {
+  display: block;
+}
+
+.shades-lens {
+  fill: #15151d;
+  stroke: #4a4a5a;
+  stroke-width: 1.5;
+}
+
+.shades-arm {
+  fill: none;
+  stroke: #15151d;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.shades-shine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.shades-front {
+  visibility: hidden;
+}
+
+.scene[data-facing='pitch'] .shades-front,
+.scene[data-facing='turning'] .shades-front,
+.scene[data-facing='spinning'] .shades-front {
+  visibility: visible;
+}
+
+.scene[data-facing='pitch'] .shades-back,
+.scene[data-facing='turning'] .shades-back,
+.scene[data-facing='spinning'] .shades-back {
+  visibility: hidden;
+}
+
+.scene[data-sunglasses='mirror'] .shades-edge {
+  fill: #dff1ff;
+  stroke: #fff;
+}
+
+.shades-glint {
+  fill: #fff;
+  stroke: var(--yellow);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: center;
+  visibility: hidden;
+}
+
+.scene[data-sunglasses='glint'] .shades-glint {
+  visibility: visible;
+  animation: glint-twinkle 0.35s ease-in-out infinite alternate;
+}
+
+@keyframes glint-twinkle {
+  from {
+    scale: 0.7;
+    rotate: 0deg;
+  }
+  to {
+    scale: 1.2;
+    rotate: 45deg;
+  }
+}
+
+.badge-glint .badge-bg {
+  fill: #15151d;
+  stroke: var(--yellow);
+  stroke-width: 2.5;
+}
+
+.badge-glint .badge-mark {
+  fill: #fff;
+}
+
+.scene[data-sunglasses='glint'] .hagy-badge .badge-glint {
+  visibility: visible;
+}
+
+/* ---------- Mom in the stands (match 4) ---------- */
+
+/* In the front row on the left of the play column, her feet on the stands' edge. Her phases
+   (`data-mom`) each have a still form: phone (away), glasses and a "!" badge (warning), an eye
+   badge (watching), pointing with a bubble (snitching). Standing up for the warning is extra. */
+.mom {
+  --mom-h: calc(var(--stands-h) * 0.62);
+  position: absolute;
+  top: calc(var(--stands-h) - var(--mom-h));
+  left: 3%;
+  width: calc(var(--mom-h) * 0.8);
+  height: var(--mom-h);
+}
+
+.mom[hidden] {
+  display: none;
+}
+
+.mom-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: translate 0.2s ease-out;
+}
+
+.scene:not([data-mom='away']) .mom-figure {
+  translate: 0 -8%;
+}
+
+.mom-hair {
+  fill: #5a3a2a;
+}
+
+.mom-top {
+  fill: #d94f8c;
+}
+
+.mom-arm {
+  fill: none;
+  stroke: #d94f8c;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.mom-phone-body,
+.mom-mouth-open {
+  fill: var(--ink);
+}
+
+.mom-phone-screen {
+  fill: #8fd3ff;
+}
+
+.mom-glasses {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+
+.mom-eyes-up,
+.mom-glasses,
+.mom-mouth-open,
+.mom-arms-folded,
+.mom-point {
+  visibility: hidden;
+}
+
+.scene:not([data-mom='away']) .mom-eyes-up,
+.scene:not([data-mom='away']) .mom-glasses,
+.scene[data-mom='warning'] .mom-arms-folded,
+.scene[data-mom='watching'] .mom-arms-folded,
+.scene[data-mom='snitching'] .mom-mouth-open,
+.scene[data-mom='snitching'] .mom-point {
+  visibility: visible;
+}
+
+.scene:not([data-mom='away']) .mom-eyes-down,
+.scene:not([data-mom='away']) .mom-phone,
+.scene[data-mom='snitching'] .mom-mouth-shut {
+  visibility: hidden;
+}
+
+/* Beside her head, not above it, where the HUD's score box would hide it. */
+.mom-badge {
+  position: absolute;
+  top: 4%;
+  left: 84%;
+  width: calc(var(--mom-h) * 0.32);
+  height: calc(var(--mom-h) * 0.32);
+}
+
+.scene[data-mom='warning'] .mom-badge .badge-warning,
+.scene[data-mom='watching'] .mom-badge .badge-looking {
+  visibility: visible;
+}
+
+.mom-bubble {
+  position: absolute;
+  top: 0;
+  left: 80%;
+  padding: 0.2em 0.6em;
+  border: 3px solid var(--watch);
+  border-radius: 1em;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 800;
+  font-size: clamp(12px, 3.6vmin, 20px);
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  visibility: hidden;
+}
+
+.scene[data-mom='snitching'] .mom-bubble {
+  visibility: visible;
+  animation: mom-yell 0.15s steps(2, jump-none) infinite;
+}
+
+@keyframes mom-yell {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 4deg;
+  }
+}
+
+/* ---------- Linesman on the sideline (match 6) ---------- */
+
+/* On the touchline at the right of the play column, mom's mirror image, standing a little onto
+   the grass. His phases (`data-linesman`) each have a still form: eyes down the line and the flag
+   down (away), eyes on the pitch and a "!" badge (warning), the eye badge and the red frame
+   (watching: he cards you like Hagy), the flag raised high (flagging). The wave is extra. */
+.linesman {
+  --lines-h: calc(var(--stands-h) * 0.62);
+  position: absolute;
+  top: calc(var(--stands-h) - var(--lines-h) * 0.85);
+  right: 3%;
+  width: calc(var(--lines-h) * 0.8);
+  height: var(--lines-h);
+}
+
+.linesman[hidden] {
+  display: none;
+}
+
+.linesman-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.linesman-kit {
+  fill: var(--ref-kit);
+}
+
+.linesman-boot {
+  fill: #fff;
+}
+
+.linesman-arm {
+  fill: none;
+  stroke: var(--ref-kit);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.linesman-stick {
+  fill: none;
+  stroke: #d9d9d9;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.flag-yellow {
+  fill: var(--yellow);
+}
+
+.flag-red {
+  fill: var(--red);
+}
+
+.linesman-mouth-open {
+  fill: var(--ink);
+}
+
+.linesman-eyes-pitch,
+.linesman-mouth-open,
+.linesman-flag-up {
+  visibility: hidden;
+}
+
+.scene:not([data-linesman='away']) .linesman-eyes-pitch,
+.scene[data-linesman='flagging'] .linesman-mouth-open,
+.scene[data-linesman='flagging'] .linesman-flag-up {
+  visibility: visible;
+}
+
+.scene:not([data-linesman='away']) .linesman-eyes-line,
+.scene[data-linesman='flagging'] .linesman-mouth-shut,
+.scene[data-linesman='flagging'] .linesman-flag-down {
+  visibility: hidden;
+}
+
+.linesman-wave {
+  transform-box: view-box;
+  transform-origin: 60px 32px;
+}
+
+.scene[data-linesman='flagging'] .linesman-wave {
+  animation: flag-wave 0.25s ease-in-out infinite alternate;
+}
+
+@keyframes flag-wave {
+  from {
+    rotate: -10deg;
+  }
+  to {
+    rotate: 10deg;
+  }
+}
+
+/* Beside his head on the pitch side, not above it, where the HUD buttons would hide it. */
+.linesman-badge {
+  position: absolute;
+  top: 4%;
+  right: 84%;
+  width: calc(var(--lines-h) * 0.32);
+  height: calc(var(--lines-h) * 0.32);
+}
+
+.scene[data-linesman='warning'] .linesman-badge .badge-warning,
+.scene[data-linesman='watching'] .linesman-badge .badge-looking {
+  visibility: visible;
+}
+
+/* He cards you like Hagy, so his look gets the same red frame. */
+.scene[data-linesman='watching'] .watch-frame {
   opacity: 1;
 }
 
@@ -667,6 +1045,466 @@ body {
   background: radial-gradient(circle at 50% 35%, #ff8a7f, #ff3b30);
 }
 
+/* ---------- Opponents (match 2 on) ---------- */
+
+/* Inside the swipe area (so taps reach bindGestures), over the play column like the stage. */
+.opponents {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: min(100%, 520px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* Index 0 is the leftmost, matching keys 1–3 left to right. */
+.opponent {
+  --opp-w: calc(var(--player-w) * 0.74);
+  position: absolute;
+  width: var(--opp-w);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  pointer-events: auto;
+}
+
+.opponent[hidden] {
+  display: none;
+}
+
+/* Two flank Hagy; the third stands between him and the shout button. */
+.opponent[data-opponent='0'] {
+  left: 3%;
+  top: 30%;
+}
+
+.opponent[data-opponent='1'] {
+  left: 24%;
+  bottom: calc(var(--button) + 14px);
+}
+
+.opponent[data-opponent='2'] {
+  right: 3%;
+  top: 30%;
+}
+
+.opponent-name {
+  display: block;
+  margin: 0 auto 2px;
+  width: max-content;
+  max-width: calc(var(--opp-w) * 1.6);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.1em 0.5em;
+  border-radius: 0.8em;
+  background: rgba(29, 29, 39, 0.75);
+  font-size: clamp(11px, 3.2vmin, 16px);
+  font-weight: 700;
+}
+
+.opponent-name:empty {
+  visibility: hidden;
+}
+
+.opponent-figure {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 94%;
+  transition: rotate 0.15s ease-out;
+}
+
+.opponent .kit {
+  fill: var(--opp-kit);
+}
+
+.opponent .kit-stripe {
+  fill: #fff;
+  opacity: 0.7;
+}
+
+.opponent .kit-shorts {
+  fill: var(--opp-shorts);
+}
+
+.opponent .limb {
+  fill: none;
+  stroke: var(--skin);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.opp-eyes-down {
+  display: none;
+}
+
+/* Down as evidence: lying on the grass, crossed eyes, and a bar for the time left. */
+.opponent[data-down='true'] .opponent-figure {
+  rotate: -80deg;
+}
+
+.opponent[data-down='true'] .opp-eyes-up {
+  display: none;
+}
+
+.opponent[data-down='true'] .opp-eyes-down {
+  display: inline;
+}
+
+.opponent-evidence {
+  position: absolute;
+  left: 0;
+  bottom: -10px;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.35);
+  visibility: hidden;
+}
+
+.opponent-evidence::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--evidence, 0) * 100%);
+  border-radius: inherit;
+  background: var(--yellow);
+}
+
+.opponent[data-down='true'] .opponent-evidence {
+  visibility: visible;
+}
+
+/* The foul key, only where there is a keyboard and a mouse. */
+.opponent-key {
+  position: absolute;
+  top: 40%;
+  left: -4px;
+  display: none;
+  min-width: 1.4em;
+  padding: 0.05em 0.25em;
+  border-radius: 0.3em;
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(11px, 2.6vmin, 14px);
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opponent-key {
+    display: block;
+  }
+}
+
+/* ---------- Teammates and blame (match 5 on) ---------- */
+
+/* Inside the swipe area like the opponents, over the play column, both down the left side: one
+   under the left opponent, one in the bottom corner, clear of the middle opponent and the button. */
+.teammates {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: min(100%, 520px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* Index 0 (key Q) is the upper one, index 1 (key W) the lower. */
+.teammate {
+  --mate-w: calc(var(--player-w) * 0.74);
+  position: absolute;
+  left: 3%;
+  width: var(--mate-w);
+  padding: 0;
+  border: 0;
+  border-radius: 1em;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  pointer-events: auto;
+}
+
+.teammate[hidden] {
+  display: none;
+}
+
+.teammate[data-teammate='0'] {
+  top: 52%;
+}
+
+.teammate[data-teammate='1'] {
+  bottom: 14px;
+}
+
+.teammate-figure {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.teammate .kit {
+  fill: var(--kit);
+}
+
+.teammate .kit-shorts {
+  fill: var(--kit-shorts);
+}
+
+.teammate .kit-number {
+  fill: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.teammate .limb {
+  fill: none;
+  stroke: var(--skin);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.teammate .mate-frown,
+.teammate:not([data-card='none']) .mate-smile {
+  display: none;
+}
+
+.teammate:not([data-card='none']) .mate-frown {
+  display: inline;
+}
+
+/* The card he took for you, held up beside him. */
+.teammate-card {
+  position: absolute;
+  top: 2%;
+  right: -6%;
+  width: 26%;
+  aspect-ratio: 3 / 4;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  rotate: 12deg;
+  visibility: hidden;
+}
+
+.teammate[data-card='yellow'] .teammate-card {
+  visibility: visible;
+  background: var(--yellow);
+}
+
+.teammate[data-card='red'] .teammate-card {
+  visibility: visible;
+  background: var(--red);
+}
+
+/* The window is open: a yellow ring round each teammate (still), and a hop. A sent-off one can't
+   take another card, so he stays plain. */
+.scene[data-blame='open'] .teammate:not([data-card='red']) {
+  background: rgba(255, 210, 63, 0.25);
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+
+.scene[data-blame='open'] .teammate:not([data-card='red']) .teammate-figure {
+  animation: mate-hop 0.3s ease-in-out infinite alternate;
+}
+
+@keyframes mate-hop {
+  to {
+    translate: 0 -6%;
+  }
+}
+
+/* Where the shout multiplier shows, which can't show at the same time: blame is ignored while shouting. */
+.blame-prompt {
+  position: absolute;
+  bottom: calc(var(--button) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 2px 12px 6px;
+  border-radius: 10px;
+  background: var(--red);
+  font-size: clamp(16px, 4.6vmin, 22px);
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.scene[data-blame='open']:not([data-player='shouting']) .blame-prompt {
+  visibility: visible;
+}
+
+.blame-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 3px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.blame-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--blame, 0) * 100%);
+  border-radius: inherit;
+  background: #fff;
+}
+
+/* The blame key, only where there is a keyboard and a mouse. */
+.teammate-key {
+  position: absolute;
+  top: 40%;
+  left: -4px;
+  display: none;
+  min-width: 1.4em;
+  padding: 0.05em 0.25em;
+  border-radius: 0.3em;
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(11px, 2.6vmin, 14px);
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .teammate-key {
+    display: block;
+  }
+}
+
+/* ---------- VAR (match 8) ---------- */
+
+/* A monitor in the middle of the pitch, on the top of the centre circle, clear of Hagy, a downed
+   opponent's evidence bar, the opponents, the player and the teammates; on laptops beside the
+   play column. Shown by `data-var` only for the sign (the title, "checking… get going again!" in
+   yellow, and a bar shrinking with the time left to cancel it) and the replay (red edge, a play
+   mark and what it found). The title blinks during the sign; everything else is still, so it
+   reads with reduced motion. */
+.var-screen {
+  position: absolute;
+  top: 47%;
+  left: 50%;
+  translate: -50% 0;
+  width: min(56%, 250px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px 13px;
+  border: 4px solid #d9d9d9;
+  border-radius: 12px;
+  background: #101422;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  text-align: center;
+  visibility: hidden;
+}
+
+/* Laptops: the play column is squeezed, but there is free pitch beside it. */
+@media (min-width: 1010px) {
+  .var-screen {
+    top: 34%;
+    left: calc(100% + 16px);
+    translate: none;
+    width: 230px;
+  }
+}
+
+.scene:is([data-var='sign'], [data-var='replay']) .var-screen {
+  visibility: visible;
+}
+
+.scene[data-var='replay'] .var-screen {
+  border-color: var(--watch);
+}
+
+.var-title {
+  font-size: clamp(26px, 8vmin, 40px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+
+.scene[data-var='sign'] .var-title {
+  animation: var-blink 0.5s steps(1) infinite alternate;
+}
+
+@keyframes var-blink {
+  to {
+    opacity: 0.5;
+  }
+}
+
+.var-line {
+  display: none;
+  font-size: clamp(14px, 4.2vmin, 20px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.scene[data-var='sign'] .var-check {
+  display: block;
+  color: var(--yellow);
+}
+
+.scene[data-var='replay'] .var-replay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.var-play {
+  width: 0.8em;
+  height: 0.8em;
+  fill: var(--watch);
+}
+
+.var-found {
+  display: none;
+}
+
+.scene[data-var-found='foul'] .var-found-foul,
+.scene[data-var-found='longShout'] .var-found-longShout {
+  display: inline;
+}
+
+.var-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.var-bar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(var(--var, 0) * 100%);
+  border-radius: inherit;
+  background: var(--yellow);
+}
+
+.scene[data-var='replay'] .var-bar::after {
+  background: var(--watch);
+}
+
 /* ---------- HUD ---------- */
 
 .hud {
@@ -751,9 +1589,50 @@ body {
   background: var(--red);
 }
 
+.hud-tally {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .hud-cards {
   display: flex;
   gap: 5px;
+}
+
+/* Blame uses (match 5 on): your teammate's shirt for each one left, faded once used. */
+.hud-blames {
+  display: flex;
+  gap: 3px;
+}
+
+.hud-blames[hidden] {
+  display: none;
+}
+
+.hud-blame {
+  width: 21px;
+  height: 21px;
+  color: var(--kit);
+}
+
+.hud-blame svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.hud-blame[data-use='used'] {
+  opacity: 0.3;
+}
+
+.hud-blames[data-open='true'] .hud-blame[data-use='left'] svg {
+  stroke: var(--yellow);
+  stroke-width: 2.5;
 }
 
 .hud-card {
@@ -828,6 +1707,171 @@ body {
 
 .hud-mult {
   color: var(--yellow);
+}
+
+/*
+ * Hagy's ears (match 7 on): a loudness meter just right of the shout button, filling from the
+ * bottom as the shout is held, with the marked line. Its colour, not motion, says how close.
+ */
+.hud-ears {
+  position: absolute;
+  bottom: var(--bottom-inset);
+  left: calc(50% + var(--button) / 2 + 12px);
+  height: var(--button);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hud-ears[hidden] {
+  display: none;
+}
+
+.hud-ears-icon {
+  width: 24px;
+  height: 24px;
+}
+
+.hud-ears-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.hud-ears-meter {
+  position: relative;
+  flex: 1;
+  width: 16px;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+.hud-ears-fill {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--loud, 0) * 100%);
+  background: var(--yellow);
+}
+
+.hud-ears[data-level='near'] .hud-ears-fill {
+  background: #ff8c42;
+}
+
+.hud-ears[data-level='over'] .hud-ears-fill {
+  background: var(--red);
+}
+
+/* The line: past it he hears you. */
+.hud-ears-mark {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(var(--ears-mark, 0.75) * 100%);
+  height: 3px;
+  translate: 0 50%;
+  background: var(--red);
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.hud-ears[data-level='near'] .hud-ears-icon svg {
+  stroke: #ff8c42;
+}
+
+/* He heard you: the meter and the ear go red for a moment. Colour only, so it stays under reduced motion. */
+.hud-ears.is-heard .hud-ears-meter {
+  animation: ears-heard-meter 0.9s steps(1);
+}
+
+.hud-ears.is-heard .hud-ears-icon svg {
+  animation: ears-heard-icon 0.9s steps(1);
+}
+
+@keyframes ears-heard-meter {
+  from {
+    background: var(--red);
+  }
+}
+
+@keyframes ears-heard-icon {
+  from {
+    stroke: var(--red);
+  }
+}
+
+/*
+ * Time-wasting (endless): a thin bar under the clock with an hourglass, filling with quiet while
+ * his back is turned; full is a yellow. Its colour, not motion, says how close.
+ */
+.hud-wasting {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 72px;
+}
+
+.hud-wasting[hidden] {
+  display: none;
+}
+
+.hud-wasting-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.hud-wasting-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hud-wasting-meter {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border: 2px solid #fff;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* Fills from the start of the line (the right, in Hebrew). */
+.hud-wasting-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: calc(var(--wasted, 0) * 100%);
+  background: var(--yellow);
+}
+
+.hud-wasting[data-level='near'] .hud-wasting-fill {
+  background: #ff8c42;
+}
+
+.hud-wasting[data-level='near'] .hud-wasting-icon svg {
+  stroke: #ff8c42;
+}
+
+/* Booked for time-wasting: the meter and the hourglass go red for a moment. Colour only. */
+.hud-wasting.is-booked .hud-wasting-meter {
+  animation: ears-heard-meter 0.9s steps(1);
+}
+
+.hud-wasting.is-booked .hud-wasting-icon svg {
+  animation: ears-heard-icon 0.9s steps(1);
 }
 
 /* ---------- Tutorial (ui/tutorial.ts) ---------- */
@@ -968,6 +2012,7 @@ body {
 
 .screens[data-screen='menu'] .screen-menu,
 .screens[data-screen='reset'] .screen-reset,
+.screens[data-screen='campaign'] .screen-campaign,
 .screens[data-screen='intro'] .screen-intro,
 .screens[data-screen='pause'] .screen-pause,
 .screens[data-screen='countdown'] .screen-countdown,
@@ -1108,6 +2153,140 @@ body {
   opacity: 1;
 }
 
+/* The campaign's match list (ui/screens.ts `campaignView`). Auto margins keep its top reachable
+   when it is taller than the screen (a phone on its side): the overlay scrolls instead. */
+.screen-campaign {
+  margin-block: auto;
+}
+
+.screen-campaign .screen-title {
+  font-size: clamp(28px, 9vmin, 44px);
+}
+
+.campaign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.campaign-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.campaign-match:active:not(:disabled) {
+  translate: 0 2px;
+}
+
+.campaign-match:focus {
+  outline: none;
+}
+
+.campaign-match:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.campaign-match:disabled {
+  border-color: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.25);
+  cursor: default;
+}
+
+.campaign-number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 900;
+}
+
+.campaign-match:disabled .campaign-number {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.campaign-names {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.campaign-name {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.campaign-venue {
+  font-size: 13px;
+  color: var(--yellow);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.campaign-match:disabled .campaign-name,
+.campaign-match:disabled .campaign-venue {
+  opacity: 0.55;
+}
+
+/* Three small stars, or the lock, or "soon". */
+.campaign-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  direction: ltr;
+  font-size: 14px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.campaign-mark .star {
+  width: 22px;
+  height: 22px;
+}
+
+.lock {
+  display: block;
+  width: 24px;
+  height: 24px;
+  opacity: 0.7;
+}
+
+.lock-shackle {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+}
+
+.lock-body {
+  fill: #fff;
+}
+
 /* The first screen's mute button, so sound can be turned off before it ever plays. */
 .screen-mute {
   position: fixed;
@@ -1141,7 +2320,7 @@ body {
   color: var(--yellow);
 }
 
-.screens[data-result='sentOff'] .result-title {
+.screens[data-mood='loss'] .result-title {
   color: var(--red);
 }
 
@@ -1171,6 +2350,13 @@ body {
   font-weight: 800;
 }
 
+/* After the share button: "הועתק" or a failure (main.ts `shareResult`). */
+.result-share-note {
+  color: var(--yellow);
+  font-weight: 700;
+  opacity: 1;
+}
+
 /* ---------- Reduced motion ---------- */
 
 /* Calmer: no bobble, fan bob or shake. The twitch becomes a still tilt; every warning sign
@@ -1184,6 +2370,17 @@ body {
   .scene[data-warning~='twitch'] .hagy-head {
     animation: none;
     rotate: 8deg;
+  }
+
+  .scene[data-facing='snapBack'] .hagy,
+  .scene[data-facing='spinning'] .hagy,
+  .scene[data-mom='snitching'] .mom-bubble,
+  .scene[data-linesman='flagging'] .linesman-wave {
+    animation: none;
+  }
+
+  .mom-figure {
+    transition: none;
   }
 
   .hagy-head,
@@ -1209,6 +2406,17 @@ body {
   }
 
   .hud-card.is-new {
+    animation: none;
+  }
+
+  .opponent-figure {
+    transition: none;
+  }
+
+  /* The glint stays a still sparkle; the teammates keep their ring but don't hop; the VAR title doesn't blink. */
+  .scene[data-sunglasses='glint'] .shades-glint,
+  .scene[data-blame='open'] .teammate .teammate-figure,
+  .scene[data-var='sign'] .var-title {
     animation: none;
   }
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bindKeyboard, isGameKey, keyAction } from '../src/input/keyboard.ts'
 import type { KeyEventLike, KeyTarget } from '../src/input/keyboard.ts'
+import { MAX_OPPONENTS, MAX_TEAMMATES } from '../src/game/tuning.ts'
 import type { InputAction } from '../src/game/types.ts'
 
 function key(code: string, over: Partial<KeyEventLike> = {}) {
@@ -33,6 +34,38 @@ describe('keyAction', () => {
     expect(keyAction('up', key('ArrowUp').event)).toBeNull()
   })
 
+  it('digits 1–3 foul opponents 0–2 on down only, by physical key', () => {
+    expect(keyAction('down', key('Digit1').event)).toEqual({ type: 'foul', opponent: 0 })
+    expect(keyAction('down', key('Digit2').event)).toEqual({ type: 'foul', opponent: 1 })
+    expect(keyAction('down', key('Digit3').event)).toEqual({ type: 'foul', opponent: 2 })
+    expect(keyAction('up', key('Digit1').event)).toBeNull()
+    expect(keyAction('down', key('Digit1', { repeat: true }).event)).toBeNull()
+    expect(keyAction('down', key('Digit4').event)).toBeNull()
+  })
+
+  it('has a foul key for every opponent a match can have', () => {
+    for (let i = 0; i < MAX_OPPONENTS; i++) {
+      expect(keyAction('down', key(`Digit${i + 1}`).event)).toEqual({ type: 'foul', opponent: i })
+    }
+  })
+
+  it('Q and W blame teammates 0 and 1 on down only, by physical key', () => {
+    expect(keyAction('down', key('KeyQ').event)).toEqual({ type: 'blame', teammate: 0 })
+    expect(keyAction('down', key('KeyW').event)).toEqual({ type: 'blame', teammate: 1 })
+    expect(keyAction('up', key('KeyQ').event)).toBeNull()
+    expect(keyAction('down', key('KeyW', { repeat: true }).event)).toBeNull()
+    expect(keyAction('down', key('KeyQ', { metaKey: true }).event)).toBeNull()
+    expect(keyAction('down', key('KeyE').event)).toBeNull()
+  })
+
+  it('has a blame key for every teammate a match can have', () => {
+    const keys = ['KeyQ', 'KeyW']
+    expect(MAX_TEAMMATES).toBeLessThanOrEqual(keys.length)
+    for (let i = 0; i < MAX_TEAMMATES; i++) {
+      expect(keyAction('down', key(keys[i]).event)).toEqual({ type: 'blame', teammate: i })
+    }
+  })
+
   it('a held key counts once: auto-repeats are ignored', () => {
     expect(keyAction('down', key('Space', { repeat: true }).event)).toBeNull()
     expect(keyAction('down', key('ArrowUp', { repeat: true }).event)).toBeNull()
@@ -52,6 +85,9 @@ describe('keyAction', () => {
   it('knows its own keys', () => {
     expect(isGameKey('Space')).toBe(true)
     expect(isGameKey('ArrowDown')).toBe(true)
+    expect(isGameKey('Digit2')).toBe(true)
+    expect(isGameKey('KeyQ')).toBe(true)
+    expect(isGameKey('KeyW')).toBe(true)
     expect(isGameKey('Enter')).toBe(false)
     // Not an own property lookup trap.
     expect(isGameKey('toString')).toBe(false)

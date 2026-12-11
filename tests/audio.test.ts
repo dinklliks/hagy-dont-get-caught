@@ -133,6 +133,32 @@ describe('slotsForStep', () => {
       ]),
     ).toEqual(['caught', 'red-card'])
     expect(slotsForStep(idle, idle, [{ type: 'matchOver', result: 'survived' }])).toEqual(['final-whistle'])
+    expect(slotsForStep(idle, idle, [{ type: 'foul', opponent: 0, points: 50 }])).toEqual(['foul'])
+    expect(slotsForStep(idle, idle, [{ type: 'snitch', reason: 'shouting' }])).toEqual(['mom'])
+    expect(slotsForStep(idle, idle, [{ type: 'glint' }])).toEqual(['glint'])
+    expect(slotsForStep(idle, idle, [{ type: 'blame', teammate: 1, card: 'yellow' }])).toEqual(['blame'])
+    expect(
+      slotsForStep(idle, idle, [
+        { type: 'flag', reason: 'notInnocent' },
+        { type: 'caught', reason: 'notInnocent' },
+        { type: 'card', card: 'yellow' },
+      ]),
+    ).toEqual(['flag', 'caught', 'whistle'])
+    expect(
+      slotsForStep(idle, idle, [
+        { type: 'caught', reason: 'loud' },
+        { type: 'card', card: 'yellow' },
+      ]),
+    ).toEqual(['heard', 'caught', 'whistle'])
+    expect(slotsForStep(idle, idle, [{ type: 'varCheck' }])).toEqual(['var'])
+    // VAR's late card sounds as any catch: no 'heard', even for a long shout.
+    expect(
+      slotsForStep(idle, idle, [
+        { type: 'var', offence: 'longShout' },
+        { type: 'caught', reason: 'var' },
+        { type: 'card', card: 'yellow' },
+      ]),
+    ).toEqual(['caught', 'whistle'])
   })
 
   it('only sounds a bank that scored', () => {

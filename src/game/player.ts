@@ -1,5 +1,5 @@
-// The player: shout, innocent pose and the one-action-at-a-time rule.
-// Pure: state in, state out. Catching and cards live in sim.ts.
+// The player: shout, innocent pose, foul, blame, how loud a shout is, and the one-action-at-a-time rule.
+// Pure: state in, state out. Catching, cards, the fouled opponents and the blamed teammates live in sim.ts.
 
 import {
   SHOUT_MULTIPLIER_MAX,
@@ -54,9 +54,22 @@ function bank(player: PlayerState): number | null {
   return player.kind === 'shouting' ? Math.round(player.unbanked) : null
 }
 
+/** Whether a foul can be made now. One action at a time: not while shouting. */
+export function canFoul(player: PlayerState): boolean {
+  return player.kind !== 'shouting'
+}
+
+/** Whether a teammate can be blamed now. One action at a time: not while shouting. */
+export function canBlame(player: PlayerState): boolean {
+  return player.kind !== 'shouting'
+}
+
 /**
  * Apply one input action. One action at a time: a swipe always wins and ends a shout
- * (banking it); a second shout start or a stray shout end is ignored.
+ * (banking it); a second shout start or a stray shout end is ignored. A foul is ignored
+ * while shouting; otherwise it ends the innocent pose (sim.ts checks the opponent and scores it).
+ * Blame never changes the player: pointing at a teammate keeps whatever pose you are in
+ * (sim.ts checks the window and hands him the card).
  */
 export function applyAction(player: PlayerState, action: InputAction): ActionResult {
   switch (action.type) {
@@ -68,6 +81,10 @@ export function applyAction(player: PlayerState, action: InputAction): ActionRes
       return { player: { kind: 'idle' }, banked: bank(player) }
     case 'swipe':
       return { player: { kind: 'innocent', pose: poseFor(action.direction) }, banked: bank(player) }
+    case 'foul':
+      return { player: canFoul(player) ? { kind: 'idle' } : player, banked: null }
+    case 'blame':
+      return { player, banked: null }
   }
 }
 
@@ -88,4 +105,12 @@ export function exposure(player: PlayerState): CatchReason | null {
     case 'idle':
       return 'notInnocent'
   }
+}
+
+/**
+ * Whether Hagy hears this player (match 7): a shout held past `limit`, the marked line on the
+ * loudness meter. Loudness is only the length of the hold.
+ */
+export function isTooLoud(player: PlayerState, limit: Ms): boolean {
+  return player.kind === 'shouting' && player.held > limit
 }
